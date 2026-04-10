@@ -2,6 +2,7 @@ const revealItems = document.querySelectorAll(".reveal");
 const navLinks = document.querySelectorAll(".site-nav a");
 const sections = Array.from(document.querySelectorAll("main section[id]"));
 const progressBar = document.querySelector(".scroll-progress-bar");
+const header = document.querySelector(".site-header");
 const root = document.documentElement;
 const tiltCards = document.querySelectorAll(".tilt-card");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -22,32 +23,44 @@ const updateScrollProgress = () => {
   progressBar.style.width = `${progress}%`;
 };
 
-updateScrollProgress();
-window.addEventListener("scroll", updateScrollProgress, { passive: true });
-window.addEventListener("resize", updateScrollProgress);
+const setActiveNavLink = (sectionId) => {
+  navLinks.forEach((link) => {
+    const match = link.getAttribute("href") === `#${sectionId}`;
+    link.classList.toggle("is-active", match);
+  });
+};
 
-if ("IntersectionObserver" in window) {
-  const navObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) {
-          return;
-        }
+const updateActiveNav = () => {
+  if (!sections.length || !navLinks.length) {
+    return;
+  }
 
-        navLinks.forEach((link) => {
-          const match = link.getAttribute("href") === `#${entry.target.id}`;
-          link.classList.toggle("is-active", match);
-        });
-      });
-    },
-    {
-      threshold: 0.42,
-      rootMargin: "-20% 0px -48% 0px",
+  const headerOffset = header ? header.offsetHeight : 0;
+  const probe = window.scrollY + headerOffset + window.innerHeight * 0.24;
+  let activeSection = sections[0];
+
+  sections.forEach((section) => {
+    if (section.offsetTop <= probe) {
+      activeSection = section;
     }
-  );
+  });
 
-  sections.forEach((section) => navObserver.observe(section));
-}
+  const nearPageBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+  if (nearPageBottom) {
+    activeSection = sections[sections.length - 1];
+  }
+
+  setActiveNavLink(activeSection.id);
+};
+
+const updateScrollState = () => {
+  updateScrollProgress();
+  updateActiveNav();
+};
+
+updateScrollState();
+window.addEventListener("scroll", updateScrollState, { passive: true });
+window.addEventListener("resize", updateScrollState);
 
 if (!reduceMotion) {
   let rafId = null;
